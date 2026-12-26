@@ -55,8 +55,9 @@ test("cli: every supported source type in the fixtures", (t) => {
   fs.cpSync(path.join(__dirname, "fixtures", "basic"), dir, { recursive: true });
   const result = json(dir);
   assert.deepEqual(names(result.missing), [
-    "API_KEY", "DB_HOST", "DB_PORT", "PORT", "REGION", "VITE_API_URL", "VITE_SITE",
+    "API_KEY", "DB_HOST", "DB_PORT", "REGION", "VITE_API_URL", "VITE_SITE",
   ]);
+  assert.deepEqual(result.ignored.platform, ["PORT"]);
   assert.equal(result.filesScanned, 4);
 });
 
@@ -150,6 +151,68 @@ test("cli: --ignore takes glob syntax for files, relative to --dir", (t) => {
 test("cli: NODE_ENV is ignored", (t) => {
   const dir = project(t, { "a.js": "process.env.NODE_ENV" });
   assert.equal(cli(dir).status, 0);
+});
+
+test("cli: platform variables are ignored by default, with a note", (t) => {
+  const platform = [
+    "CI", "CONTEXT", "FLY_APP_NAME", "GITHUB_ACTIONS", "GITHUB_SHA", "NETLIFY",
+    "NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL", "NODE_ENV", "PORT", "RAILWAY_ENVIRONMENT",
+    "RENDER", "VERCEL", "VERCEL_ENV",
+  ];
+  // Look like platform names, but are the project's own.
+  const own = ["ADMIN_HOSTS", "AWS_REGION", "GITHUB_CLIENT_ID", "GITHUB_TOKEN"];
+  const code = [...platform, ...own].map((name) => `process.env.${name};`).join("\n");
+  const result = json(project(t, { "a.js": code }));
+  assert.deepEqual(names(result.missing), own);
+  assert.deepEqual(result.ignored, { platform, user: [] });
+});
+
+test("cli: the note counts ignored names and prints no values", (t) => {
+  const dir = project(t, {
+    "a.js": "process.env.VERCEL; process.env.VERCEL_ENV",
+    ".env.example": "PORT=\n",
+    ".env": "VERCEL_ENV=secret-value\n",
+  });
+  const result = cli(dir);
+  assert.equal(result.status, 0, result.stdout);
+  assert.match(result.stdout, /^Ignored 3 platform variables \(use --no-default-ignores to show them\)$/m);
+  assert.ok(!result.stdout.includes("secret-value"));
+  const clean = project(t, { "a.js": "process.env.A", ".env.example": "A=\n" });
+  assert.ok(!cli(clean).stdout.includes("Ignored"));
+});
+
+test("cli: a trailing * in --ignore matches by prefix", (t) => {
+  const dir = project(t, { "a.js": "process.env.ADMIN_A; process.env.ADMIN_B; process.env.MY_ADMIN" });
+  const result = json(dir, ["--ignore", "ADMIN_*"]);
+  assert.deepEqual(names(result.missing), ["MY_ADMIN"]);
+  assert.deepEqual(result.ignored.user, ["ADMIN_A", "ADMIN_B"]);
+});
+
+test("cli: --ignore adds to the built-in list", (t) => {
+  const dir = project(t, { "a.js": "process.env.A; process.env.B_1; process.env.CI; process.env.C" });
+  const result = cli(dir, ["--ignore", "A,B_*"]);
+  assert.match(result.stdout, /Missing from example file \(1\)/);
+  assert.match(
+    result.stdout,
+    /Ignored 1 platform variable \(use --no-default-ignores to show it\) and 2 variables from your ignore list/,
+  );
+});
+
+test("cli: --no-default-ignores reports platform variables", (t) => {
+  const dir = project(t, { "a.js": "process.env.NODE_ENV; process.env.VERCEL_ENV; process.env.A" });
+  const result = json(dir, ["--no-default-ignores", "--ignore", "A"]);
+  assert.deepEqual(names(result.missing), ["NODE_ENV", "VERCEL_ENV"]);
+  assert.deepEqual(result.ignored, { platform: [], user: ["A"] });
+});
+
+test("cli: the config ignore array takes wildcards and shows in the note", (t) => {
+  const dir = project(t, {
+    "a.js": "process.env.ADMIN_A; process.env.ADMIN_B",
+    "package.json": JSON.stringify({ envsweep: { ignore: ["ADMIN_*"] } }),
+  });
+  const result = cli(dir);
+  assert.equal(result.status, 0, result.stdout);
+  assert.match(result.stdout, /Ignored 2 variables from your ignore list/);
 });
 
 test("cli: config in package.json", (t) => {

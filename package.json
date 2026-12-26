@@ -1,6 +1,6 @@
 {
   "name": "envsweep",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Zero-setup check that the env vars your code reads match your example env file",
   "keywords": [
     "env",

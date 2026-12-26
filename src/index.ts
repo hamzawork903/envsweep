@@ -12,6 +12,8 @@ export interface Options {
   envFile?: string;
   checkEnv?: boolean;
   ignore?: string[];
+  /** false also reports the variables that hosting platforms set. */
+  defaultIgnores?: boolean;
   fix?: boolean;
   env?: NodeJS.ProcessEnv;
 }
@@ -36,6 +38,8 @@ export interface Result {
   unset: Variable[];
   /** Names that --fix added. */
   fixed: string[];
+  /** Names left out: by the built-in platform list, or by --ignore and the config. */
+  ignored: { platform: string[]; user: string[] };
   exampleFiles: string[];
   envFile: string | null;
   checkedEnv: boolean;
@@ -45,7 +49,22 @@ export interface Result {
 const EXAMPLES = [".env.example", ".env.sample", ".env.template"];
 const EXTENSIONS = new Set([".js", ".ts", ".jsx", ".tsx", ".mjs", ".cjs", ".vue", ".svelte"]);
 const SKIP_DIRS = new Set(["node_modules", "dist", "build", ".next", ".git"]);
-const ALWAYS_IGNORED = ["NODE_ENV"];
+
+// Set by the runtime or hosting platform, so they do not belong in an example file.
+// GitHub's are listed one by one: names such as GITHUB_TOKEN or GITHUB_CLIENT_ID are often your own.
+const PLATFORM = `
+  NODE_ENV CI PORT
+  VERCEL VERCEL_* NEXT_PUBLIC_VERCEL_*
+  NETLIFY CONTEXT
+  RENDER RAILWAY_* FLY_APP_NAME
+  GITHUB_ACTION GITHUB_ACTION_PATH GITHUB_ACTION_REPOSITORY GITHUB_ACTIONS GITHUB_ACTOR
+  GITHUB_ACTOR_ID GITHUB_API_URL GITHUB_BASE_REF GITHUB_ENV GITHUB_EVENT_NAME GITHUB_EVENT_PATH
+  GITHUB_GRAPHQL_URL GITHUB_HEAD_REF GITHUB_JOB GITHUB_OUTPUT GITHUB_PATH GITHUB_REF
+  GITHUB_REF_NAME GITHUB_REF_PROTECTED GITHUB_REF_TYPE GITHUB_REPOSITORY GITHUB_REPOSITORY_ID
+  GITHUB_REPOSITORY_OWNER GITHUB_REPOSITORY_OWNER_ID GITHUB_RETENTION_DAYS GITHUB_RUN_ATTEMPT
+  GITHUB_RUN_ID GITHUB_RUN_NUMBER GITHUB_SERVER_URL GITHUB_SHA GITHUB_STEP_SUMMARY
+  GITHUB_TRIGGERING_ACTOR GITHUB_WORKFLOW GITHUB_WORKFLOW_REF GITHUB_WORKFLOW_SHA GITHUB_WORKSPACE
+`.trim().split(/\s+/);
 
 type Config = Pick<Options, "example" | "envFile" | "checkEnv" | "ignore">;
 
@@ -112,11 +131,20 @@ export function run(options: Options = {}): Result {
   // A pattern with "/" or "." is a file glob; anything else is a variable name pattern.
   const fileGlobs: RegExp[] = [];
   const nameGlobs: RegExp[] = [];
-  for (const pattern of [...ALWAYS_IGNORED, ...(config.ignore ?? []), ...(options.ignore ?? [])]) {
+  for (const pattern of [...(config.ignore ?? []), ...(options.ignore ?? [])]) {
     if (/[/.]/.test(pattern)) fileGlobs.push(globToRegExp(pattern.replace(/^\.\//, "")));
     else nameGlobs.push(globToRegExp(pattern));
   }
-  const ignored = (name: string) => nameGlobs.some((glob) => glob.test(name));
+  const platformGlobs = options.defaultIgnores === false ? [] : PLATFORM.map(globToRegExp);
+  const byUser = new Set<string>();
+  const byPlatform = new Set<string>();
+  // The user's list goes first, so the platform count only has what --no-default-ignores would show.
+  const ignored = (name: string): boolean => {
+    if (nameGlobs.some((glob) => glob.test(name))) byUser.add(name);
+    else if (platformGlobs.some((glob) => glob.test(name))) byPlatform.add(name);
+    else return false;
+    return true;
+  };
 
   const example = options.example ?? config.example;
   let exampleFiles = (example ? [example] : EXAMPLES)
@@ -193,6 +221,7 @@ export function run(options: Options = {}): Result {
     unused,
     unset,
     fixed,
+    ignored: { platform: [...byPlatform].sort(), user: [...byUser].sort() },
     exampleFiles: exampleFiles.map(label),
     envFile: envFile && label(envFile),
     checkedEnv,

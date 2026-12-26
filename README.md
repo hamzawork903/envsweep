@@ -97,6 +97,7 @@ Values are never printed or copied.
 | `--env-file <file>` | real env file to compare with |
 | `--check-env` | also count variables set in the current environment |
 | `--ignore <list>` | names or file globs to leave out, comma-separated, repeatable |
+| `--no-default-ignores` | also report [platform variables](#platform-variables) |
 | `--fix` | add missing names, with empty values, to the example file (creates it if needed) |
 | `--json` | machine-readable output |
 | `--no-color` | plain output (`NO_COLOR` works too) |
@@ -117,8 +118,31 @@ An `--ignore` pattern containing `/` or `.` is a **file glob**, matched against 
 npx envsweep --ignore 'CI_*,HOME' --ignore '**/*.test.ts' --ignore 'scripts/**'
 ```
 
-`NODE_ENV` is always ignored, as are Vite's built-ins (`MODE DEV PROD SSR BASE_URL`) when read
-through `import.meta.env`.
+Vite's built-ins (`MODE DEV PROD SSR BASE_URL`) are always ignored when read through
+`import.meta.env`.
+
+### Platform variables
+
+Your host or CI sets some variables for you, so they are ignored by default:
+
+| Set by | Ignored names |
+|--------|---------------|
+| Node and most hosts | `NODE_ENV` `CI` `PORT` |
+| Vercel | `VERCEL` `VERCEL_*` `NEXT_PUBLIC_VERCEL_*` |
+| Netlify | `NETLIFY` `CONTEXT` |
+| Render, Railway, Fly.io | `RENDER` `RAILWAY_*` `FLY_APP_NAME` |
+| GitHub Actions | its default `GITHUB_` variables, such as `GITHUB_ACTIONS` `GITHUB_SHA` `GITHUB_REF` |
+
+Other `GITHUB_` names, such as `GITHUB_TOKEN` or `GITHUB_CLIENT_ID`, are still checked. The
+wildcards also cover names you may have set yourself, such as `VERCEL_TOKEN`.
+
+When something is ignored, the output ends with a count:
+
+```text
+Ignored 3 platform variables (use --no-default-ignores to show them)
+```
+
+`--no-default-ignores` turns this list off. Your own `--ignore` and config entries still apply.
 
 ### Config in package.json
 

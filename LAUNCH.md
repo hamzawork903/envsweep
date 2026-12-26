@@ -1,6 +1,6 @@
 # Launch pack
 
-Post only after `envsweep` 0.1.1 is on npm and the GitHub repo is public. Until then `npx envsweep`
+Post only after `envsweep` 0.1.2 is on npm and the GitHub repo is public. Until then `npx envsweep`
 in these texts does not work. Check the comparison table in the README against each tool's own docs
 first.
 
@@ -65,6 +65,7 @@ If `app.js` reads `process.env.API_KEY` and `.env.example` lists only `OLD_TOKEN
 
 It compares those names with `.env.example`, `.env.sample` and `.env.template`. If you have a `.env`
 file, it also lists names your code reads that are empty or absent there. Values are never printed.
+Variables your platform sets, such as `NODE_ENV`, `CI` or `VERCEL_ENV`, are ignored by default.
 
 ## Fixing and CI
 
