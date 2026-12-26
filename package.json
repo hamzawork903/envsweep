@@ -1,0 +1,34 @@
+{
+  "name": "envscan",
+  "version": "0.1.0",
+  "description": "Zero-setup check that the env vars your code reads match your example env file",
+  "keywords": ["env", "dotenv", "environment-variables", "cli", "lint", "ci"],
+  "license": "MIT",
+  "author": "Hamza",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hamzawork903/envscan.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hamzawork903/envscan/issues"
+  },
+  "homepage": "https://github.com/hamzawork903/envscan#readme",
+  "bin": {
+    "envscan": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist", "README.md", "LICENSE"],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "tsc && node --test test/glob.test.js test/scan.test.js test/cli.test.js",
+    "prepare": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^18.19.0",
+    "typescript": "^5.6.0"
+  }
+}
