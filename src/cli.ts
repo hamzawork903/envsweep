@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { run, type Options, type Result, type Variable } from "./index";
 
-const HELP = `Usage: envscan [options]
+const HELP = `Usage: envsweep [options]
 
 Finds env vars your code reads that are missing from your example env file, and the reverse.
 
@@ -102,6 +102,6 @@ function main(argv: string[]): number {
 try {
   process.exitCode = main(process.argv.slice(2));
 } catch (error) {
-  console.error(`envscan: ${(error as Error).message}`);
+  console.error(`envsweep: ${(error as Error).message}`);
   process.exitCode = 2;
 }

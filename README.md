@@ -1,10 +1,10 @@
-# envscan
+# envsweep
 
 Find the environment variables your code reads but your example file forgot, and the ones it lists
 that nothing reads. No setup, no schema, no runtime dependencies. Node 18+.
 
 ```sh
-npx envscan
+npx envsweep
 ```
 
 ## Example
@@ -12,10 +12,10 @@ npx envscan
 Copy and paste this into a shell. It makes a throwaway project and scans it:
 
 ```sh
-mkdir envscan-demo && cd envscan-demo
+mkdir envsweep-demo && cd envsweep-demo
 echo 'const key = process.env.API_KEY;' > app.js
 echo 'OLD_TOKEN=' > .env.example
-npx envscan
+npx envsweep
 ```
 
 Output (exit code 1):
@@ -90,7 +90,7 @@ An `--ignore` pattern containing `/` or `.` is a **file glob**, matched against 
 - `*.test.js` matches only top-level files; use `**/*.test.js` for all of them.
 
 ```sh
-npx envscan --ignore 'CI_*,HOME' --ignore '**/*.test.ts' --ignore 'scripts/**'
+npx envsweep --ignore 'CI_*,HOME' --ignore '**/*.test.ts' --ignore 'scripts/**'
 ```
 
 `NODE_ENV` is always ignored, as are Vite's built-ins (`MODE DEV PROD SSR BASE_URL`) when read
@@ -100,7 +100,7 @@ through `import.meta.env`.
 
 ```json
 {
-  "envscan": {
+  "envsweep": {
     "example": "config/env.sample",
     "envFile": "config/local.env",
     "checkEnv": false,
@@ -111,25 +111,27 @@ through `import.meta.env`.
 
 Every key is optional. Flags win over config; `ignore` lists are combined.
 
+The old `"envscan"` key is still read as a fallback, only when there is no `"envsweep"` key.
+
 ## GitHub Action
 
 ```yaml
 name: env drift
 on: [push, pull_request]
 jobs:
-  envscan:
+  envsweep:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npx --yes envscan
+      - run: npx --yes envsweep
 ```
 
 ## Limits
 
-envscan is a light text scanner, not a full parser.
+envsweep is a light text scanner, not a full parser.
 
 - Computed names such as `process.env[name]` are not detected.
 - Env access through an alias (`const env = process.env; env.X`) is not detected.
@@ -142,7 +144,7 @@ envscan is a light text scanner, not a full parser.
 
 ## Compared with other tools
 
-These solve related but different problems, and some are a better choice than envscan.
+These solve related but different problems, and some are a better choice than envsweep.
 
 | Tool | What it is good at | Choose it when |
 |------|--------------------|----------------|
@@ -150,17 +152,19 @@ These solve related but different problems, and some are a better choice than en
 | **dotenv-safe** | loads your env file at start-up and fails if a name from the example file is absent | you want a runtime guard. It does not look at what your code reads |
 | **varlock** | schema-driven env files with validation, types and protection for secrets | you are ready to adopt a schema and want much more than a drift check |
 | **envgap** | compares `.env`, `.env.example` and GitHub Actions secrets | your gap is secrets in CI. It does not scan your code for what is read |
-| **envscan** | a zero-setup static check of code against the example file, for local use and CI | you want to catch drift without changing your app |
+| **envsweep** | a zero-setup static check of code against the example file, for local use and CI | you want to catch drift without changing your app |
 
 (from each project's docs; check before relying)
 
-envscan reads your source code, so it finds variables your code uses that no env file lists, and
+envsweep reads your source code, so it finds variables your code uses that no env file lists, and
 variables listed but never used. Use both if you want.
 
-envscan does **not** validate values, give you types or manage secrets. It pairs well with a runtime
+envsweep does **not** validate values, give you types or manage secrets. It pairs well with a runtime
 validator. Check each project's own docs, as features change.
 
 ## Links
+
+GitHub repo: hamzawork903/envscan
 
 Source and issues: <https://github.com/hamzawork903/envscan>
 
@@ -168,7 +172,7 @@ Source and issues: <https://github.com/hamzawork903/envscan>
 
 For maintainers: publishing is manual. Add an npm token as a repository secret named `NPM_TOKEN`,
 then run the `publish` workflow from the GitHub Actions tab. It installs, tests, does a dry-run pack
-and publishes to npm.
+and publishes to npm as `envsweep`.
 
 ## License
 

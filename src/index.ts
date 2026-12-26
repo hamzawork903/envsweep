@@ -52,15 +52,19 @@ type Config = Pick<Options, "example" | "envFile" | "checkEnv" | "ignore">;
 function readConfig(dir: string): Config {
   const file = path.join(dir, "package.json");
   if (!fs.existsSync(file)) return {};
+  let key = "envsweep";
   let config: unknown;
   try {
-    config = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "")).envscan;
+    const manifest = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+    // "envscan" was the package's old name; its key still works when the new one is absent.
+    if (manifest.envsweep === undefined) key = "envscan";
+    config = manifest[key];
   } catch (error) {
     throw new Error(`cannot read ${file}: ${(error as Error).message}`);
   }
   if (config === undefined) return {};
   if (typeof config !== "object" || config === null || Array.isArray(config)) {
-    throw new Error(`"envscan" in package.json must be an object`);
+    throw new Error(`"${key}" in package.json must be an object`);
   }
   const valid: Record<string, (value: unknown) => boolean> = {
     example: (value) => typeof value === "string",
@@ -68,9 +72,9 @@ function readConfig(dir: string): Config {
     checkEnv: (value) => typeof value === "boolean",
     ignore: (value) => Array.isArray(value) && value.every((item) => typeof item === "string"),
   };
-  for (const [key, value] of Object.entries(config)) {
-    if (!Object.hasOwn(valid, key)) throw new Error(`unknown key "envscan.${key}" in package.json`);
-    if (!valid[key](value)) throw new Error(`wrong type for "envscan.${key}" in package.json`);
+  for (const [name, value] of Object.entries(config)) {
+    if (!Object.hasOwn(valid, name)) throw new Error(`unknown key "${key}.${name}" in package.json`);
+    if (!valid[name](value)) throw new Error(`wrong type for "${key}.${name}" in package.json`);
   }
   return config as Config;
 }

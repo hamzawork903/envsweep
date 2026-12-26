@@ -1,5 +1,5 @@
 {
-  "name": "envscan",
+  "name": "envsweep",
   "version": "0.1.0",
   "description": "Zero-setup check that the env vars your code reads match your example env file",
   "keywords": ["env", "dotenv", "environment-variables", "cli", "lint", "ci"],
@@ -14,7 +14,7 @@
   },
   "homepage": "https://github.com/hamzawork903/envscan#readme",
   "bin": {
-    "envscan": "dist/cli.js"
+    "envsweep": "dist/cli.js"
   },
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

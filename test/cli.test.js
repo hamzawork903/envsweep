@@ -9,7 +9,7 @@ const CLI = path.join(__dirname, "..", "dist", "cli.js");
 
 /** A temp project holding `files`; env files are only ever created here, at run time. */
 function project(t, files = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "envscan-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "envsweep-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   for (const [name, content] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
@@ -98,7 +98,7 @@ test("cli: --example picks one file", (t) => {
 });
 
 test("cli: a missing example or env file is an error", (t) => {
-  const dir = project(t, { "package.json": '{"envscan":{"envFile":"nope"}}' });
+  const dir = project(t, { "package.json": '{"envsweep":{"envFile":"nope"}}' });
   assert.match(cli(dir).stderr, /env file not found/);
   assert.equal(cli(dir).status, 2);
   assert.equal(cli(dir, ["--example", "nope"]).status, 2);
@@ -156,13 +156,17 @@ test("cli: config in package.json", (t) => {
   const dir = project(t, {
     "a.js": "process.env.A; process.env.SKIP",
     "vars.txt": "A=\n",
-    "package.json": JSON.stringify({ envscan: { example: "vars.txt", ignore: ["SKIP"] } }),
+    "package.json": JSON.stringify({ envsweep: { example: "vars.txt", ignore: ["SKIP"] } }),
   });
+  assert.equal(cli(dir).status, 0);
+  // The old "envscan" key is still read.
+  const old = { envscan: { example: "vars.txt", ignore: ["SKIP"] } };
+  fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(old));
   assert.equal(cli(dir).status, 0);
 });
 
 test("cli: bad config is an error", (t) => {
-  const dir = project(t, { "package.json": '{"envscan":{"ignroe":[]}}' });
+  const dir = project(t, { "package.json": '{"envsweep":{"ignroe":[]}}' });
   const result = cli(dir);
   assert.equal(result.status, 2);
   assert.match(result.stderr, /unknown key/);
@@ -214,7 +218,7 @@ test("cli: --no-color and piped output have no escape codes", (t) => {
 
 test("cli: --help, --version and unknown options", (t) => {
   const dir = project(t);
-  assert.match(cli(dir, ["--help"]).stdout, /Usage: envscan/);
+  assert.match(cli(dir, ["--help"]).stdout, /Usage: envsweep/);
   assert.equal(cli(dir, ["--version"]).stdout.trim(), require("../package.json").version);
   assert.equal(cli(dir, ["--nope"]).status, 2);
   assert.equal(cli(dir, ["--example"]).status, 2);
