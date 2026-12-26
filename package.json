@@ -1,8 +1,23 @@
 {
   "name": "envsweep",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Zero-setup check that the env vars your code reads match your example env file",
-  "keywords": ["env", "dotenv", "environment-variables", "cli", "lint", "ci"],
+  "keywords": [
+    "env",
+    "dotenv",
+    "environment-variables",
+    "env-example",
+    "dotenv-example",
+    "missing-env",
+    "env-check",
+    "dotenv-check",
+    "config",
+    "cli",
+    "lint",
+    "ci",
+    "github-actions",
+    "typescript"
+  ],
   "license": "MIT",
   "author": "Hamza",
   "repository": {

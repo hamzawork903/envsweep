@@ -1,30 +1,54 @@
 # envsweep
 
-Find the environment variables your code reads but your example file forgot, and the ones it lists
-that nothing reads. No setup, no schema, no runtime dependencies. Node 18+.
+Find the environment variables your code reads but your example file forgot, and the ones it lists that nothing reads.
+
+[![npm version](https://img.shields.io/npm/v/envsweep)](https://www.npmjs.com/package/envsweep)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 ```sh
 npx envsweep
 ```
 
-## Example
-
-Copy and paste this into a shell. It makes a throwaway project and scans it:
-
-```sh
-mkdir envsweep-demo && cd envsweep-demo
-echo 'const key = process.env.API_KEY;' > app.js
-echo 'OLD_TOKEN=' > .env.example
-npx envsweep
-```
-
-Output (exit code 1):
+Output (exit code 1) when `app.js` reads `process.env.API_KEY` and `.env.example` lists only `OLD_TOKEN`:
 
 ```text
 Missing from .env.example (1):
   API_KEY  app.js:1
 Unused (in .env.example, never read) (1):
   OLD_TOKEN  .env.example:1
+```
+
+No setup, no schema, no runtime dependencies. Node 18+.
+
+## Why not envalid / dotenv-safe?
+
+These solve related but different problems, and some are a better choice than envsweep.
+
+| Tool | What it is good at | Choose it when |
+|------|--------------------|----------------|
+| **envalid** | validates and types env values when your app starts | you want the app to refuse bad values. It needs you to declare each variable in code |
+| **dotenv-safe** | loads your env file at start-up and fails if a name from the example file is absent | you want a runtime guard. It does not look at what your code reads |
+| **varlock** | schema-driven env files with validation, types and protection for secrets | you are ready to adopt a schema and want much more than a drift check |
+| **envgap** | compares `.env`, `.env.example` and GitHub Actions secrets | your gap is secrets in CI. It does not scan your code for what is read |
+| **envsweep** | a zero-setup static check of code against the example file, for local use and CI | you want to catch drift without changing your app |
+
+(from each project's docs; check before relying)
+
+envsweep reads your source code, so it finds variables your code uses that no env file lists, and
+variables listed but never used. Use both if you want.
+
+envsweep does **not** validate values, give you types or manage secrets. It pairs well with a runtime
+validator. Check each project's own docs, as features change.
+
+## Try it
+
+Copy and paste this into a shell. It makes a throwaway project, scans it and prints the output above:
+
+```sh
+mkdir envsweep-demo && cd envsweep-demo
+echo 'const key = process.env.API_KEY;' > app.js
+echo 'OLD_TOKEN=' > .env.example
+npx envsweep
 ```
 
 ## What it reads
@@ -113,11 +137,15 @@ Every key is optional. Flags win over config; `ignore` lists are combined.
 
 The old `"envscan"` key is still read as a fallback, only when there is no `"envsweep"` key.
 
-## GitHub Action
+## GitHub Actions
+
+Save this as `.github/workflows/env-drift.yml`. The job fails when envsweep finds drift.
 
 ```yaml
 name: env drift
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   envsweep:
     runs-on: ubuntu-latest
@@ -141,26 +169,6 @@ envsweep is a light text scanner, not a full parser.
 - Some Node releases (20 and later) read an `--env-file` flag themselves, even when it is meant for a
   script. If Node reports the file as not found, run from the project folder or set `envFile` in the
   config instead.
-
-## Compared with other tools
-
-These solve related but different problems, and some are a better choice than envsweep.
-
-| Tool | What it is good at | Choose it when |
-|------|--------------------|----------------|
-| **envalid** | validates and types env values when your app starts | you want the app to refuse bad values. It needs you to declare each variable in code |
-| **dotenv-safe** | loads your env file at start-up and fails if a name from the example file is absent | you want a runtime guard. It does not look at what your code reads |
-| **varlock** | schema-driven env files with validation, types and protection for secrets | you are ready to adopt a schema and want much more than a drift check |
-| **envgap** | compares `.env`, `.env.example` and GitHub Actions secrets | your gap is secrets in CI. It does not scan your code for what is read |
-| **envsweep** | a zero-setup static check of code against the example file, for local use and CI | you want to catch drift without changing your app |
-
-(from each project's docs; check before relying)
-
-envsweep reads your source code, so it finds variables your code uses that no env file lists, and
-variables listed but never used. Use both if you want.
-
-envsweep does **not** validate values, give you types or manage secrets. It pairs well with a runtime
-validator. Check each project's own docs, as features change.
 
 ## Links
 
