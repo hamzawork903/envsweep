@@ -196,9 +196,9 @@ envsweep is a light text scanner, not a full parser.
 
 ## Links
 
-GitHub repo: hamzawork903/envscan
+GitHub repo: hamzawork903/envsweep
 
-Source and issues: <https://github.com/hamzawork903/envscan>
+Source and issues: <https://github.com/hamzawork903/envsweep>
 
 ## Publishing
 

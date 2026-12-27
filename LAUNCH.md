@@ -1,6 +1,6 @@
 # Launch pack
 
-Post only after `envsweep` 0.1.2 is on npm and the GitHub repo is public. Until then `npx envsweep`
+Post only after `envsweep` 0.1.3 is on npm and the GitHub repo is public. Until then `npx envsweep`
 in these texts does not work. Check the comparison table in the README against each tool's own docs
 first.
 
@@ -31,7 +31,7 @@ CI step. It never prints env values.
 It is a light text scanner, not a parser: it does not detect computed names like process.env[name]
 or access through an alias, and it does not validate values.
 
-https://github.com/hamzawork903/envscan
+https://github.com/hamzawork903/envsweep
 
 I would like to hear where it gets your code wrong.
 
@@ -47,7 +47,7 @@ tags: node, javascript, cli, devops
 Code starts reading a new environment variable, and the example env file does not get the line. The
 next person to set up the project has no way to know from that file that the variable exists.
 
-I made [envsweep](https://github.com/hamzawork903/envscan) to check for this. Run it in your project:
+I made [envsweep](https://github.com/hamzawork903/envsweep) to check for this. Run it in your project:
 
     npx envsweep
 
@@ -117,6 +117,6 @@ Limits: it is a text scanner, so computed names (`process.env[name]`) and aliase
 and it does not validate values. If you want the app to fail at start-up, dotenv-safe (name from the
 example file is absent) or envalid (bad values) are made for that.
 
-MIT: https://github.com/hamzawork903/envscan
+MIT: https://github.com/hamzawork903/envsweep
 
 Feedback welcome, especially code it reads wrongly.

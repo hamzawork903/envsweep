@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- GitHub repository renamed to envsweep; package links now point to it.
+
 ## 0.1.2
 
 - Fewer false alarms: variables set by the platform (`VERCEL_*`, `NEXT_PUBLIC_VERCEL_*`, `CI`,
